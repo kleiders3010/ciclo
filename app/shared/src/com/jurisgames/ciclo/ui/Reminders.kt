@@ -100,6 +100,7 @@ fun TimeDialog(min: Int, onPick: (Int) -> Unit, onClose: () -> Unit) {
 }
 
 /** U-C9: once the first period is logged, Today offers the reminders in one line, and only a yes asks the phone. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ReminderOffer(env: Env, bc: String) {
     val ask = PhoneHooks.askNotifications ?: return
@@ -107,18 +108,24 @@ fun ReminderOffer(env: Env, bc: String) {
     var p by remember(env.version) { mutableStateOf(ReminderPrefs.read(dir)) }
     if (p.offered) return
     fun put(n: ReminderPrefs) { p = n; n.write(dir); PhoneHooks.onRemindersChanged?.invoke() }
+    var pick by remember { mutableStateOf<String?>(null) }
+    pick?.let { which -> TimeDialog(if (which == "pill") p.pillAt else p.morningAt, onPick = { m -> p = if (which == "pill") p.copy(pillAt = m) else p.copy(morningAt = m) }, onClose = { pick = null }) }
     androidx.compose.material3.Card(Modifier.fillMaxWidth().testTag("reminderOffer")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // APP-RULES 278 (Cada U-K16 sweep): the offer says its times and lets them be changed in place
+            val at = timeText(p.morningAt)
             Text(when (bc) {
-                "pill" -> tr("Ciclo can remind you 2 days before your next period, and to take your pill.")
-                "ring", "patch", "shot" -> tr("Ciclo can remind you 2 days before your next period, and when to change your {kind}.", "kind" to tr(Words.BIRTH_CONTROL.firstOrNull { it.first == bc }?.second ?: "").lowercase(Lang.locale))
-                else -> tr("Ciclo can remind you 2 days before your next period.")
-            })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                "pill" -> tr("Ciclo can remind you at {time}, 2 days before your next period, and at {pill} to take your pill.", "time" to at, "pill" to timeText(p.pillAt))
+                "ring", "patch", "shot" -> tr("Ciclo can remind you at {time}, 2 days before your next period, and when to change your {kind}.", "time" to at, "kind" to tr(Words.BIRTH_CONTROL.firstOrNull { it.first == bc }?.second ?: "").lowercase(Lang.locale))
+                else -> tr("Ciclo can remind you at {time}, 2 days before your next period.", "time" to at)
+            }, modifier = Modifier.testTag("offerText"))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.Button(onClick = {
                     put(p.copy(period = true, pill = bc == "pill", change = bc in setOf("ring", "patch", "shot"), offered = true))
                     ask { env.changed() }
                 }, modifier = Modifier.testTag("offerOn")) { Text(tr("Turn on")) }
+                TextButton(onClick = { pick = "morning" }, modifier = Modifier.testTag("offerTime")) { Text(tr("Change time")) }
+                if (bc == "pill") TextButton(onClick = { pick = "pill" }, modifier = Modifier.testTag("offerPillTime")) { Text(tr("Pill time")) }
                 TextButton(onClick = { put(p.copy(offered = true)) }, modifier = Modifier.testTag("offerNo")) { Text(tr("No thanks")) }
             }
         }
