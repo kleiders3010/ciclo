@@ -139,7 +139,6 @@ val ES: Map<String, String> = mapOf(
     "Remove" to "Quitar",
     "Deleted {name}" to "Se borró {name}",
     "Couldn't share" to "No se pudo compartir",
-    "Couldn't save" to "No se pudo guardar",
     "Rename" to "Cambiar nombre",
     "Color and icon" to "Color e ícono",
     "Date" to "Fecha",
@@ -317,4 +316,5 @@ val ES: Map<String, String> = mapOf(
     "Export CSV" to "Exportar CSV",
     "Note" to "Nota",
     "Open Ciclo" to "Abrir Ciclo",
+    "Couldn't save the password. Try again." to "No se pudo guardar la contraseña. Probá de nuevo.",
 )
