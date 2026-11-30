@@ -73,7 +73,7 @@ class DesktopLinkTest {
         check(desk.displayName() == "Alex")
         check(phone.recentLinks().single().name == "Alex's PC")
         // Ciclo shows the cycle, not list tabs (the list-tab wait was a Sobres leftover): the menu shows both devices.
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("linkDevice") and hasText("Your devices (2)", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("devices") and hasText("Your devices (2)", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         check(desk.devices().map { it.name }.toSet() == setOf("Pixel 7", "Alex's PC"))
         phone.close()
         desk.close()

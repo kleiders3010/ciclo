@@ -47,21 +47,21 @@ val CORE_WORDS: Map<String?, String> = mapOf(
     "this is an invite, not a device link: use \"Join with code\"" to INVITE_NOT_LINK,
     "this is an invite, not a device link code: use \"Join with code\"" to INVITE_NOT_LINK,
     INVITE_NOT_LINK to INVITE_NOT_LINK,
-    "This is a device link code, not an invite. Open ☰ › Link to my other device." to "This is a device link code, not an invite. Open ☰ › Link to my other device.",
+    "This is a device link code, not an invite. Open ☰ › Enter a link code." to "This is a device link code, not an invite. Open ☰ › Enter a link code.",
     "this is a device link, not an invite: use it to link this device to your account" to LINK_NOT_INVITE,
     "this is a device link code, not an invite: use it to link this device to your account" to LINK_NOT_INVITE,
 )
 
 const val INVITE_NOT_LINK = "This is a partner's invite, not a device link. Open it with ☰ › Open a partner's invite."
-const val LINK_NOT_INVITE = "This is a code to link your own devices, not a partner's invite. Use it in ☰ › Link to my other device."
+const val LINK_NOT_INVITE = "This is a code to link your own devices, not a partner's invite. Use it in ☰ › Enter a link code."
 
 /** Day and month names without the trailing dot some languages put on short forms ("vie." -> "vie"). */
 fun shortName(s: String): String = s.replace(".", "")
 
 /** The other device's account summary ("Ana's phone · 2 lists (Groceries, Chores)") is made in its language. */
 fun trSummary(s: String): String = s // U-C7: Ciclo has journals and summaries, not lists: only their names are shown
-    .replace("no lists yet", tr("nothing yet"))
-    .replace(Regex("""\b\d+ lists? \(([^)]*)\)"""), "$1")
+    .replace("no lists yet", tr("nothing yet")).replace("no journals yet", tr("nothing yet")) // APP-RULES 275: older engines say lists
+    .replace(Regex("""\b\d+ (?:lists?|journals?) \(([^)]*)\)"""), "$1")
     .replace("a device", tr("a device"))
 
 val ES: Map<String, String> = mapOf(
@@ -83,11 +83,7 @@ val ES: Map<String, String> = mapOf(
     "Advanced" to "Avanzado",
     "Lets this device pass along encrypted updates for other Ciclo users. It can't read them. Uses some data and battery." to "Deja que este dispositivo pase actualizaciones cifradas de otras personas que usan Ciclo. No las puede leer. Usa algo de datos y batería.",
     "When on, other Ciclo users whose devices can't reach each other directly can connect through this computer. Everything stays encrypted." to "Si está activado, otras personas que usan Ciclo y cuyos dispositivos no se alcanzan directamente pueden conectarse a través de esta computadora. Todo sigue cifrado.",
-    "Link another device" to "Vincular otro dispositivo",
-    "On your other device, open ☰ › Link to my other device, then enter this code or scan it." to "En tu otro dispositivo abrí ☰ › Vincular con mi otro dispositivo y escribí este código o escanealo.",
-    "Your devices ({n}) · Link another device" to "Tus dispositivos ({n}) · Vincular otro",
-    "Link to my other device" to "Vincular con mi otro dispositivo",
-    "This is a device link code, not an invite. Open ☰ › Link to my other device." to "Esto es un código para vincular un dispositivo, no una invitación. Abrí ☰ › Vincular con mi otro dispositivo.",
+    "This is a device link code, not an invite. Open ☰ › Enter a link code." to "Esto es un código para vincular un dispositivo, no una invitación. Abrí ☰ › Escribir un código para vincular.",
     "Undo recent changes" to "Deshacer cambios recientes",
     "Last hour" to "Última hora",
     "Last day" to "Último día",
@@ -229,8 +225,6 @@ val ES: Map<String, String> = mapOf(
     "Asked to join {group} (from {who}). You're let in as soon as they're online." to
         "Pediste entrar a {group} (de {who}). Entrás apenas esa persona esté conectada.",
     "That code didn't work. Check it with the person who sent it." to "Ese código no funcionó. Revisalo con quien te lo mandó.",
-    "On your other device, open ☰ › Link this device, then enter this code or scan it." to
-        "En tu otro dispositivo abrí ☰ › Vincular este dispositivo y escribí este código o escanealo.",
     "Anyone with this link or code can open this budget and join, until it expires. Share it only with the people you invite." to
         "Cualquiera con este enlace o código puede abrir este presupuesto y unirse, hasta que venza. Compartilo solo con quienes invitás.",
     "Your name" to "Tu nombre",
@@ -262,15 +256,14 @@ val ES: Map<String, String> = mapOf(
     "Linking: this device joins as soon as your other one is online" to "Vinculando: este dispositivo se une apenas el otro esté conectado",
     "Couldn't link. Try again." to "No se pudo vincular. Probá de nuevo.",
     "Link" to "Vincular",
-    "Link this device" to "Vincular este dispositivo",
     "Code or link from your other device" to "Código o enlace de tu otro dispositivo",
     "Scan QR code" to "Escanear código QR",
     // messages from the core
     "no link code found for these words: check them, or it may have expired" to "No hay un código de vínculo con esas palabras: revisalas, o puede haber vencido",
     "this is an invite, not a device link: use \"Join with code\"" to "Esto es una invitación, no un vínculo de dispositivo: usá ☰ › Unirme a una lista compartida",
     "this is an invite, not a device link code: use \"Join with code\"" to "Esto es una invitación, no un vínculo de dispositivo: usá ☰ › Unirme a una lista compartida",
-    "this is a device link, not an invite: use it to link this device to your account" to "Esto es un vínculo de dispositivo, no una invitación: usalo en ☰ › Vincular este dispositivo",
-    "this is a device link code, not an invite: use it to link this device to your account" to "Esto es un vínculo de dispositivo, no una invitación: usalo en ☰ › Vincular este dispositivo",
+    "this is a device link, not an invite: use it to link this device to your account" to "Esto es un vínculo de dispositivo, no una invitación: usalo en ☰ › Escribir un código para vincular",
+    "this is a device link code, not an invite: use it to link this device to your account" to "Esto es un vínculo de dispositivo, no una invitación: usalo en ☰ › Escribir un código para vincular",
 
     // undo someone's changes
     "Undo someone's changes" to "Deshacer los cambios de alguien",
@@ -321,4 +314,18 @@ val ES: Map<String, String> = mapOf(
     "Added 1 day from the backup" to "Se agregó 1 día desde la copia",
     "Added {n} days from the backup" to "Se agregaron {n} días desde la copia",
     "Added {n} days from the backup ({j} new journals)" to "Se agregaron {n} días desde la copia ({j} diarios nuevos)",
+    "Show a link code" to "Mostrar un código para vincular",
+    "Enter a link code" to "Escribir un código para vincular",
+    "On your other device, open Ciclo and tap Enter a link code (on its first screen or in its menu), then type this code or scan it." to "En tu otro dispositivo, abrí Ciclo y tocá Escribir un código para vincular (en su primera pantalla o en su menú), y escribí este código o escanealo.",
+    "Your devices ({n})" to "Tus dispositivos ({n})",
+    "Your devices" to "Tus dispositivos",
+    "These devices have your journal and get every change." to "Estos dispositivos tienen tu diario y reciben cada cambio.",
+    "{name} (this device)" to "{name} (este dispositivo)",
+    "This device" to "Este dispositivo",
+    "Another device" to "Otro dispositivo",
+    "that device" to "ese dispositivo",
+    "Remove {name}?" to "¿Quitar {name}?",
+    "It stops getting new changes. What it already has stays on it until it is reset or Ciclo is uninstalled there." to "Deja de recibir cambios nuevos. Lo que ya tiene queda ahí hasta que se restablezca o se desinstale Ciclo en ese dispositivo.",
+    "Removed {name}" to "Se quitó {name}",
+    "Couldn't remove it. Try again." to "No se pudo quitar. Probá de nuevo.",
 )

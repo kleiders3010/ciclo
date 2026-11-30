@@ -61,4 +61,22 @@ class UxGuardsTest {
         }
         check(found.isEmpty()) { "list/Tasks words on Ciclo screens:\n" + found.joinToString("\n") }
     }
+
+    /** APP-RULES 275 (Cada U-K9 sweep): one name for each link action everywhere, and the engine's summary uses the app's noun. */
+    @Test
+    fun linkActionsHaveOneNameEach() {
+        val ui = File("../shared/src/com/jurisgames/ciclo/ui").listFiles()!!.filter { it.extension == "kt" && it.name != "Strings.kt" }.joinToString("\n") { it.readText() }
+        // pinned: APP-RULES 275 wording
+        for (old in listOf("Link to my other device", "Link another device", "Link to my own other", "Link this device")) check(old !in ui) { "old link wording left: $old" }
+        val core = File("../../crates/kt-tasks/src/app/linking.rs").readText() + File("../../crates/kt-ffi/src/lib.rs").readText()
+        check("no journals yet" in core && "no lists yet" !in core) { "the linking summary names journals" } // pinned: the app's noun
+        check("Link to my other device" !in core) { "the core's not-an-invite message names Enter a link code" }
+    }
+
+    /** APP-RULES 281: the tray icon is Ciclo's own mark, never the core's blue check-mark disc. */
+    @Test
+    fun theTrayIconIsTheAppsOwnMark() {
+        val main = File("src/main/kotlin/com/jurisgames/ciclo/desktop/Main.kt").readText()
+        check("0xFF3F6FD8" !in main && "check-mark disc" !in main) { "the tray still draws the core's check mark" } // pinned: the core's colour
+    }
 }

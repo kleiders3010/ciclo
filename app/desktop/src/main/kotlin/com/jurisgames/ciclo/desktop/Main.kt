@@ -56,14 +56,15 @@ fun restoreNode(old: KtNode, backup: ByteArray, password: String? = null): Resul
 
 private fun isWindows() = System.getProperty("os.name").lowercase().contains("win")
 
-/** The tray icon: a plain check-mark disc (drawn, no image files). */
+/** The tray icon: Ciclo's own mark (store/icon-512.png: an open ring with a dot), drawn (APP-RULES 281). */
 private object TrayIcon : Painter() {
     override val intrinsicSize = Size(64f, 64f)
     override fun DrawScope.onDraw() {
-        drawCircle(Color(0xFF3F6FD8))
+        drawCircle(Color(0xFFC2405A))
         val w = size.width
-        drawLine(Color.White, Offset(w * 0.28f, w * 0.52f), Offset(w * 0.44f, w * 0.68f), strokeWidth = w * 0.1f)
-        drawLine(Color.White, Offset(w * 0.44f, w * 0.68f), Offset(w * 0.74f, w * 0.34f), strokeWidth = w * 0.1f)
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.08f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawArc(Color.White, startAngle = -72f, sweepAngle = 324f, useCenter = false, topLeft = Offset(w * 0.24f, w * 0.28f), size = Size(w * 0.52f, w * 0.52f), style = stroke)
+        drawCircle(Color.White, radius = w * 0.07f, center = Offset(w * 0.5f, w * 0.29f))
     }
 }
 

@@ -125,9 +125,9 @@ impl App {
             names.push("…");
         }
         let lists_part = match lists.len() {
-            0 => "no lists yet".to_string(),
-            1 => format!("1 list ({})", names.join(", ")),
-            n => format!("{n} lists ({})", names.join(", ")),
+            0 => "no journals yet".to_string(), // APP-RULES 275: the app's noun, not the core's
+            1 => format!("1 journal ({})", names.join(", ")),
+            n => format!("{n} journals ({})", names.join(", ")),
         };
         format!("{} · {lists_part}", devices.join(" · "))
     }
