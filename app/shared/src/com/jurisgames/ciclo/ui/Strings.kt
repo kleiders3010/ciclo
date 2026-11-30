@@ -65,6 +65,9 @@ fun trSummary(s: String): String = s // U-C7: Ciclo has journals and summaries, 
     .replace("a device", tr("a device"))
 
 val ES: Map<String, String> = mapOf(
+    "Wrong backup password." to "La contraseña de la copia no es correcta.", // built: a CORE_WORDS value (engine message), APP-RULES 304
+    "The password is too short." to "La contraseña es demasiado corta.", // built: a CORE_WORDS value (engine message), APP-RULES 304
+    "No link code has these words. Check them; a code also stops working after a while." to "Ningún código de vínculo tiene estas palabras. Revisalas; un código también deja de funcionar después de un tiempo.", // built: a CORE_WORDS value (engine message), APP-RULES 304
     "Your name (so your partner knows whose it is)" to "Tu nombre (para que tu pareja sepa de quién es)",
     "Someone" to "Alguien",
     "This isn't a Ciclo backup file." to "No es un archivo de copia de Ciclo.",
