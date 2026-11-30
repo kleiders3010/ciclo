@@ -110,3 +110,10 @@ fun RestorePasswordDialog(backup: ByteArray, onRestore: (String) -> Unit, onCanc
         },
     )
 }
+
+/** APP-RULES 307: what a restore on a device in use added. */
+fun mergedText(r: com.jurisgames.ciclo.core.MergedItem): String = when {
+    r.added == 0u && r.filled == 0u && r.journals == 0u -> tr("Nothing new in that backup: its days are already here")
+    r.journals == 0u -> if (r.added + r.filled == 1u) tr("Added 1 day from the backup") else tr("Added {n} days from the backup", "n" to r.added + r.filled)
+    else -> tr("Added {n} days from the backup ({j} new journals)", "n" to r.added + r.filled, "j" to r.journals)
+}

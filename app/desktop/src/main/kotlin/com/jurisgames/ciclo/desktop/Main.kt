@@ -89,8 +89,15 @@ fun main(args: Array<String>) {
     application {
         var node by remember { mutableStateOf(first) }
         fun restoreInto(bytes: ByteArray, password: String?) {
+            // APP-RULES 273/307: a computer in use keeps its journals and gets the backup's days added
+            if (!node.isPristine()) {
+                com.jurisgames.ciclo.ui.Notice.text = runCatching { node.mergeBackup(bytes, password) }
+                    .fold({ com.jurisgames.ciclo.ui.mergedText(it) }, { com.jurisgames.ciclo.ui.userError(it, tr("Restore failed")) })
+                return
+            }
             node = restoreNode(node, bytes, password).getOrElse { e ->
-                System.err.println("restore failed: ${e.message}") // prototype: no error UI yet
+                // a failed restore says why, on screen (Cada U-K11 sweep)
+                com.jurisgames.ciclo.ui.Notice.text = com.jurisgames.ciclo.ui.userError(e, tr("Restore failed"))
                 openNode()
             }
             node.startLive()
@@ -161,7 +168,7 @@ fun main(args: Array<String>) {
                 // Desktop: onto the clipboard, ready to paste into any chat.
                 java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(link), null)
             }, onRestore = {
-                val dialog = FileDialog(window, tr("Restore from a backup"), FileDialog.LOAD).apply { isVisible = true }
+                val dialog = FileDialog(window, tr("Restore from a backup file"), FileDialog.LOAD).apply { isVisible = true }
                 val file = dialog.file?.let { File(dialog.directory, it) }
                 if (file != null) {
                     val bytes = file.readBytes()

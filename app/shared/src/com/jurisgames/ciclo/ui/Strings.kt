@@ -236,7 +236,6 @@ val ES: Map<String, String> = mapOf(
     "Your name" to "Tu nombre",
     "Linking: this device joins your other one as soon as it's online" to "Vinculando: este dispositivo se une al otro apenas esté conectado",
     "Add a device" to "Agregar un dispositivo",
-    "Restore from a backup" to "Restaurar desde una copia",
     "Update" to "Actualizar",
     "A newer version is available to use certain features" to "Hay una versión nueva para usar algunas funciones",
     "Version {v} is available" to "Ya está la versión {v}",
@@ -317,4 +316,9 @@ val ES: Map<String, String> = mapOf(
     "Note" to "Nota",
     "Open Ciclo" to "Abrir Ciclo",
     "Couldn't save the password. Try again." to "No se pudo guardar la contraseña. Probá de nuevo.",
+    "Restore from a backup file" to "Restaurar desde un archivo de copia",
+    "Nothing new in that backup: its days are already here" to "Nada nuevo en esa copia: sus días ya están acá",
+    "Added 1 day from the backup" to "Se agregó 1 día desde la copia",
+    "Added {n} days from the backup" to "Se agregaron {n} días desde la copia",
+    "Added {n} days from the backup ({j} new journals)" to "Se agregaron {n} días desde la copia ({j} diarios nuevos)",
 )

@@ -387,3 +387,29 @@ impl KtNode {
         Ok(())
     }
 }
+
+/// What a restore on a device in use added (APP-RULES 273/307).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct MergedItem {
+    /// Journals made for the backup's journals that had no namesake here.
+    pub journals: u32,
+    /// Days added, and days here that got what they lacked.
+    pub added: u32,
+    pub filled: u32,
+}
+
+#[uniffi::export]
+impl KtNode {
+    /// Restore a backup on a device already in use: its days are added to the journals here with the same names
+    /// (new journals for the others); the same file twice adds nothing.
+    pub fn merge_backup(&self, backup: Vec<u8>, password: Option<String>) -> Result<MergedItem, KtError> {
+        let b = match kt_engine::replica::backup::open_with(&backup, password.as_deref()) {
+            Ok(b) => b,
+            Err(_) if kt_engine::replica::backup::needs_password(&backup) => return Err(fail(kt_engine::replica::backup::WRONG_PASSWORD)),
+            Err(_) => return Err(fail("This isn't a Ciclo backup file.")),
+        };
+        let (journals, added, filled) = self.app.merge_backup(&b).map_err(fail)?;
+        self.notify();
+        Ok(MergedItem { journals: journals as u32, added: added as u32, filled: filled as u32 })
+    }
+}

@@ -44,7 +44,7 @@ class DesktopRestoreTest {
         rule.onNodeWithTag("restore").performClick()
         rule.waitUntil(20_000) { node.value !== fresh && runCatching { node.value.lists().any { it.name == "Diary" } }.getOrDefault(false) } // Ciclo shows the cycle, not list tabs
         rule.waitForIdle()
-        check(rule.onAllNodes(hasTestTag("restore")).fetchSemanticsNodes().isEmpty()) { "no restore offer once there are lists" }
+        check(rule.onAllNodes(hasTestTag("restore")).fetchSemanticsNodes().isNotEmpty()) { "Restore stays once there are journals (APP-RULES 273)" }
         val n = node.value
         check(n.displayName() == "Alex")
         check(n.cycleDay(n.lists().first { it.name == "Diary" }.id, "2026-11-20").note == "private note")
@@ -83,5 +83,29 @@ class DesktopRestoreTest {
         val n = node.value
         check(n.cycleDay(n.lists().first { it.name == "Diary" }.id, "2026-11-20").note == "private note") // pinned: a restore brings back what was backed up
         check(n.hasBackupPassword()) { "the new computer keeps the password for its own backups" }
+    }
+
+    /** APP-RULES 273/307 (Cada U-K2 sweep): a backup restored on a device in use adds its days; twice adds nothing. */
+    @Test
+    fun aBackupMergesIntoADeviceInUse() {
+        val old = openIn(Files.createTempDirectory("kt-old").toFile())
+        val a = old.createList(null, "Ciclo")
+        old.cycleLogPeriod(a.id, "2026-10-01", 4)
+        old.cycleSetNote(a.id, "2026-10-02", "tired")
+        val file = File(Files.createTempDirectory("kt-bk").toFile(), "ciclo.ktbackup")
+        old.writeBackup(file.path)
+        old.close()
+
+        val now = openIn(Files.createTempDirectory("kt-new").toFile())
+        val b = now.createList(null, "ciclo")
+        now.cycleSetFlow(b.id, "2026-11-01", 3)
+        check(!now.isPristine())
+        val r = now.mergeBackup(file.readBytes(), null)
+        check(r.added == 4u && r.journals == 0u) { r.toString() } // pinned: the 4 period days join the journal here
+        check(now.cycleDays(b.id).size == 5)
+        check(now.cycleDay(b.id, "2026-10-02").note == "tired") // pinned: the note came along
+        val again = now.mergeBackup(file.readBytes(), null)
+        check(again.added == 0u && again.filled == 0u) { "the same file twice adds nothing: $again" }
+        now.close()
     }
 }

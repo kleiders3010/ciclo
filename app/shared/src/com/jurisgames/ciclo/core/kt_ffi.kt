@@ -997,6 +997,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_kt_ffi_checksum_method_ktnode_export_csv(
     ): Int
+    external fun uniffi_kt_ffi_checksum_method_ktnode_merge_backup(
+    ): Int
     external fun uniffi_kt_ffi_checksum_method_ktnode_partner_init(
     ): Int
     external fun uniffi_kt_ffi_checksum_method_ktnode_partner_is_view(
@@ -1302,6 +1304,8 @@ internal object UniffiLib {
     external fun uniffi_kt_ffi_fn_method_ktnode_cycle_settings(`ptr`: Long,`listId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_kt_ffi_fn_method_ktnode_export_csv(`ptr`: Long,`listId`: RustBuffer.ByValue,`labels`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_kt_ffi_fn_method_ktnode_merge_backup(`ptr`: Long,`backup`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_kt_ffi_fn_method_ktnode_partner_init(`ptr`: Long,`listId`: RustBuffer.ByValue,`journalId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -1876,6 +1880,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_kt_ffi_checksum_method_ktnode_export_csv() and 0xFFFF) != 39251) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_kt_ffi_checksum_method_ktnode_merge_backup() and 0xFFFF) != 14034) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_kt_ffi_checksum_method_ktnode_partner_init() and 0xFFFF) != 23094) {
@@ -3653,6 +3660,12 @@ public interface KtNodeInterface {
      * ones, custom tags by the name she gave them, else the id). No cell can start a formula.
      */
     fun `exportCsv`(`listId`: kotlin.String, `labels`: Map<kotlin.String, kotlin.String>): kotlin.String
+    
+    /**
+     * Restore a backup on a device already in use: its days are added to the journals here with the same names
+     * (new journals for the others); the same file twice adds nothing.
+     */
+    fun `mergeBackup`(`backup`: kotlin.ByteArray, `password`: kotlin.String?): MergedItem
     
     /**
      * Make `list_id` (a new, empty list) the partner summary of the journal `journal_id`.
@@ -5901,6 +5914,26 @@ open class KtNode: Disposable, AutoCloseable, KtNodeInterface
 
     
     /**
+     * Restore a backup on a device already in use: its days are added to the journals here with the same names
+     * (new journals for the others); the same file twice adds nothing.
+     */
+    @Throws(KtException::class)override fun `mergeBackup`(`backup`: kotlin.ByteArray, `password`: kotlin.String?): MergedItem {
+            return FfiConverterTypeMergedItem.lift(
+    callWithHandle {
+    uniffiRustCallWithError(KtException) { _status ->
+    UniffiLib.uniffi_kt_ffi_fn_method_ktnode_merge_backup(
+        it,
+        
+        FfiConverterByteArray.lower(`backup`),
+        FfiConverterOptionalString.lower(`password`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Make `list_id` (a new, empty list) the partner summary of the journal `journal_id`.
      */
     @Throws(KtException::class)override fun `partnerInit`(`listId`: kotlin.String, `journalId`: kotlin.String)
@@ -7292,6 +7325,58 @@ public object FfiConverterTypeListItem: FfiConverterRustBuffer<ListItem> {
             FfiConverterUByte.write(value.`vivid`, buf)
             FfiConverterOptionalString.write(value.`icon`, buf)
             FfiConverterString.write(value.`listType`, buf)
+    }
+}
+
+
+
+/**
+ * What a restore on a device in use added (APP-RULES 273/307).
+ */
+data class MergedItem (
+    /**
+     * Journals made for the backup's journals that had no namesake here.
+     */
+    var `journals`: kotlin.UInt
+    , 
+    /**
+     * Days added, and days here that got what they lacked.
+     */
+    var `added`: kotlin.UInt
+    , 
+    var `filled`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMergedItem: FfiConverterRustBuffer<MergedItem> {
+    override fun read(buf: ByteBuffer): MergedItem {
+        return MergedItem(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MergedItem) = (
+            FfiConverterUInt.allocationSize(value.`journals`) +
+            FfiConverterUInt.allocationSize(value.`added`) +
+            FfiConverterUInt.allocationSize(value.`filled`)
+    )
+
+    override fun write(value: MergedItem, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`journals`, buf)
+            FfiConverterUInt.write(value.`added`, buf)
+            FfiConverterUInt.write(value.`filled`, buf)
     }
 }
 

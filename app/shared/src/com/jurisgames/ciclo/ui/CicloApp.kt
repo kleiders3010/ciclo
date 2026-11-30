@@ -306,6 +306,7 @@ fun FirstJournal(env: Env, onLinkThis: () -> Unit, onJoin: () -> Unit, onMenu: (
             androidx.compose.material3.Button(onClick = ::start, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("firstStart")) { Text(tr("Track my cycle")) }
             androidx.compose.material3.OutlinedButton(onClick = onJoin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("firstJoin")) { Text(tr("I got a partner's invite")) }
             TextButton(onClick = onLinkThis, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("firstLink")) { Text(tr("Link to my own other phone or computer")) }
+            env.onRestore?.let { r -> TextButton(onClick = r, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("firstRestore")) { Text(tr("Restore from a backup file")) } }
         }
     }
 }
@@ -333,7 +334,8 @@ private fun MenuPanel(env: Env, a: MenuActions, compact: Boolean) {
         }
         val pristine = remember(node, env.version) { node.isPristine() }
         if (env.onSaveBackup != null && !pristine) MenuRow(tr("Save a backup file"), "saveBackup", env.onSaveBackup)
-        if (env.onRestore != null && pristine) MenuRow(tr("Restore from a backup"), "restore", env.onRestore)
+        // APP-RULES 273 (Cada U-K2 sweep): Restore always; on a device in use it adds the backup's days to what is here
+        if (env.onRestore != null) MenuRow(tr("Restore from a backup file"), "restore", env.onRestore)
         MenuRow(tr("Settings"), "settingsOpen", a.settings)
         // in the menu itself, not only inside Settings (Kleider, 2026-11-21: "Make sure users always have an easy way to give feedback or report bugs on ALL our apps")
         MenuRow(tr("Send feedback"), "feedbackMenu", a.feedback)

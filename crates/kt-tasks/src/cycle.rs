@@ -1115,3 +1115,85 @@ mod tests {
         assert_eq!(next_change(&settings(&d), "2026-02-22"), Some("2026-03-01".into()));
     }
 }
+
+/// A backup's journal added into a journal here (APP-RULES 273/307, Cada U-K2 sweep): a day not logged here is
+/// copied whole; a day logged on both keeps what is here and gets only what it lacks (flow, tags, temperature,
+/// weight, note, birth control), so the same file twice adds nothing. Custom tags join by id, else by name and
+/// category, else are added. Returns (days added, days completed).
+pub fn merge_into(doc: &LoroDoc, days_in: &[Day], tags_in: &[CustomTag]) -> Result<(usize, usize)> {
+    let mut tag_map: BTreeMap<String, String> = BTreeMap::new();
+    for t in tags_in {
+        let here = custom_tags(doc);
+        let id = if let Some(h) = here.iter().find(|h| h.id == t.id) {
+            h.id.clone()
+        } else if let Some(h) = here.iter().find(|h| h.cat == t.cat && h.name.to_lowercase() == t.name.to_lowercase()) {
+            h.id.clone()
+        } else {
+            add_custom_tag(doc, &t.name, &t.cat)?
+        };
+        tag_map.insert(t.id.clone(), id);
+    }
+    let (mut added, mut filled) = (0, 0);
+    for d in days_in {
+        if !valid_date(&d.date) || d.is_empty() {
+            continue;
+        }
+        let tags: Vec<String> = d.tags.iter().filter_map(|t| if builtin_tag(t) { Some(t.clone()) } else { tag_map.get(t).cloned() }).collect();
+        let here = day(doc, &d.date);
+        let mut changed = false;
+        if here.flow == 0 && d.flow > 0 {
+            set_flow(doc, &d.date, d.flow)?;
+            changed = true;
+        }
+        for t in &tags {
+            if !here.tags.contains(t) {
+                set_tag(doc, &d.date, t, true)?;
+                changed = true;
+            }
+        }
+        if here.temp == 0 && d.temp != 0 {
+            set_temp(doc, &d.date, d.temp)?;
+            changed = true;
+        }
+        if here.weight == 0 && d.weight != 0 {
+            set_weight(doc, &d.date, d.weight)?;
+            changed = true;
+        }
+        if here.note.is_empty() && !d.note.is_empty() {
+            set_note(doc, &d.date, &d.note)?;
+            changed = true;
+        }
+        if !here.bc_taken && d.bc_taken {
+            set_bc_taken(doc, &d.date, true)?;
+            changed = true;
+        }
+        if changed {
+            if here.is_empty() { added += 1 } else { filled += 1 }
+        }
+    }
+    doc.commit();
+    Ok((added, filled))
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    #[test]
+    fn a_backup_merges_into_a_journal_in_use() {
+        // pinned: a person who already logged on the new phone restores last month's backup
+        let old = LoroDoc::new();
+        let cramps = add_custom_tag(&old, "Hip pain", "pain").unwrap();
+        log_period(&old, "2026-11-01", 4).unwrap();
+        set_tag(&old, "2026-11-02", &cramps, true).unwrap();
+        set_note(&old, "2026-11-03", "tired").unwrap();
+        let new = LoroDoc::new();
+        set_flow(&new, "2026-11-01", 4).unwrap();
+        let (a, f) = merge_into(&new, &days(&old), &custom_tags(&old)).unwrap();
+        assert_eq!((a, f), (3, 0), "days 2-4 are new; day 1 keeps its heavy flow and lacks nothing");
+        assert_eq!(day(&new, "2026-11-01").flow, 4);
+        assert_eq!(day(&new, "2026-11-03").note, "tired");
+        assert_eq!(day(&new, "2026-11-02").tags.len(), 1, "the custom tag came along");
+        assert_eq!(merge_into(&new, &days(&old), &custom_tags(&old)).unwrap(), (0, 0), "the same file twice adds nothing");
+    }
+}

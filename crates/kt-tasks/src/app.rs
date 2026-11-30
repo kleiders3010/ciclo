@@ -466,6 +466,44 @@ impl App {
         Ok(kt_engine::replica::backup::seal_file(b"KTL1", b"kt/tasklist/v1", &body))
     }
 
+    /// Ciclo (APP-RULES 273/307, Cada U-K2 sweep): a backup opened on a device already in use. The device keeps
+    /// its identity and journals; each journal in the backup goes into the one here with the same name (or becomes
+    /// a new journal), day by day, so the same file twice adds nothing. Partner summaries are skipped (they are
+    /// remade from the journal). Every document is checked in the import sandbox first. Returns (journals added,
+    /// days added, days completed).
+    pub fn merge_backup(&self, b: &kt_engine::replica::backup::Backup) -> Result<(usize, usize, usize)> {
+        let mut found: Vec<(String, Vec<crate::cycle::Day>, Vec<crate::cycle::CustomTag>)> = Vec::new();
+        {
+            let r = self.lock();
+            for g in &b.groups {
+                for (_, _, snap) in &g.docs {
+                    let Ok(doc) = r.load_untrusted_snapshot(snap) else { continue };
+                    if doc_kind(&doc).as_deref() != Some("list") || crate::cycle::is_view(&doc) {
+                        continue;
+                    }
+                    found.push((crate::list_name(&doc), crate::cycle::days(&doc), crate::cycle::custom_tags(&doc)));
+                }
+            }
+        }
+        let (mut journals, mut added, mut filled) = (0, 0, 0);
+        for (name, days, tags) in found {
+            let name = if name.trim().is_empty() { "Journal".to_string() } else { name };
+            let here = self.lists().into_iter().find(|l| l.name.trim().eq_ignore_ascii_case(name.trim()));
+            let list = match here {
+                Some(l) => l,
+                None if days.is_empty() => continue,
+                None => {
+                    journals += 1;
+                    self.create_list(None, &name)?
+                }
+            };
+            let (a, f) = self.edit(&list, |d| crate::cycle::merge_into(d, &days, &tags))?;
+            added += a;
+            filled += f;
+        }
+        Ok((journals, added, filled))
+    }
+
     /// Import a `.tasklist` file as a new list in `group` (or the personal group). The
     /// history stays in the file; the new list starts from its current state.
     pub fn import_list_file(&self, group: Option<GroupId>, bytes: &[u8]) -> Result<ListInfo> {

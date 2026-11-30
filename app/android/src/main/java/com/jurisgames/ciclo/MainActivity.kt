@@ -91,6 +91,11 @@ class MainActivity : ComponentActivity() {
                         if (password == null && com.jurisgames.ciclo.core.backupNeedsPassword(bytes)) {
                             com.jurisgames.ciclo.ui.PendingRestore.bytes = bytes
                             null
+                        } else if (!node.isPristine()) {
+                            // APP-RULES 273/307: this phone is in use: the backup's days are added to its journals
+                            val r = node.mergeBackup(bytes, password)
+                            com.jurisgames.ciclo.ui.Notice.text = com.jurisgames.ciclo.ui.mergedText(r)
+                            null
                         } else app.restoreFrom(bytes, password)
                     }
                     if (restored != null) {
@@ -146,7 +151,7 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent.createChooser(send, tr("Export {name}", "name" to l.name)))
             })
             // Only someone with a shared list is told about shared lists (cold UX review U-T5).
-            var blocked by remember { mutableStateOf(app.node.groups().any { !it.personal } && BackgroundCheck.shouldExplain(this@MainActivity)) }
+            var blocked by remember { mutableStateOf((app.node.groups().any { !it.personal } || app.node.devices().size > 1) && BackgroundCheck.shouldExplain(this@MainActivity)) }
             if (blocked) androidx.compose.material3.AlertDialog(
                 onDismissRequest = { blocked = false },
                 title = { androidx.compose.material3.Text(tr("Updates only while the app is open")) },
